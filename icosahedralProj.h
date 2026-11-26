@@ -31,37 +31,40 @@ public:
   sf::Vector2f convertToVec2f(double_t lat, double_t lon) const;
   Vector2d convertToVec2d(double_t lat, double_t lon) const;
   
-  std::vector<sf::VertexArray> getGradicule() override;
+  std::vector<sf::VertexArray> getGradicule() override { return m_vecVA; }
   sf::VertexArray getGradiculeLine() override;
 
 
 private:
     double_t m_width;
     double_t m_height;
+       
+    std::array<Vector3d, 12> m_vertices3D;                     // 12 icosahedron vertices on the unit sphere
+    std::array<std::array<int, 3>, 20> m_faces;                // 20 triangular faces (indices into m_vertices3D)
+    std::array<std::array<Vector2d, 3> ,20> m_unfoldedFaces2D; // 2D unfolded vertices for each face
 
-    
-    //std::array<sf::Vector3f, 12> m_vertices3D;        // 12 icosahedron vertices on the unit sphere
-    std::array<Vector3d, 12> m_vertices3D;
-    std::array<std::array<int, 3>, 20> m_faces;       // 20 triangular faces (indices into m_vertices3D)
+    std::vector<std::pair<double_t, double_t>> m_mapCoords; // transformed grid points (y, x)
+    std::vector<sf::VertexArray>               m_vecVA;     // cached graticule lines
+
 
     void initIcosahedron();
+    void buildGradicule();
 
-    // 2D unfolded coordinates for the 3 vertices of each of the 20 faces
-    //std::array<std::array<sf::Vector2f, 3>, 20> m_unfoldedFaces2D;
-    std::array<std::array<Vector2d, 3> ,20> m_unfoldedFaces2D;
-
-    // Projects a point and also outputs which face index it landed on (for seam detection)
+    // Projects (lat,lon) in radians and outputs which face index it landed on (for seam detection)
     Vector2d projectPoint(double_t latDeg, double_t lonDeg, int& outFaceIdx) const;
-   
-
     Vector3d latLonToCartesian(double_t latDeg, double_t lonDeg) const;
+
+    bool areFacesAdjacentIn2D(int32_t, int32_t) const;
+
+    Vector2d projectCartesianOnFace(const Vector3d& P, int faceIdx) const;
+    Vector3d findEdgeIntersection3D(const Vector3d& P0, const Vector3d& P1, int faceA) const;
+
+    
 
     // SFML 3D vector math helpers
     static double_t dot(const Vector3d& a, const Vector3d& b);
     static Vector3d cross(const Vector3d& a, const Vector3d& b);
-
-
-
+    static Vector3d normalize(const Vector3d& v);
 };
 
 #endif
